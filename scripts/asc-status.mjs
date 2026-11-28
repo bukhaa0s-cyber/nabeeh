@@ -25,9 +25,10 @@ if(process.env.ADD_TESTERS==="1"){try{
   const us=await get(`/users?limit=50`);const who=us.data.filter(u=>(u.attributes.roles||[]).includes("ACCOUNT_HOLDER"));
   console.log(`add testers: ${us.data.length} team user(s), ${who.length} account holder(s)`);
   for(const u of who){const mail=u.attributes.username||u.attributes.email;
-    const ex=await get(`/betaTesters?filter[email]=${encodeURIComponent(mail)}&limit=1`);
-    if(ex.data.length){await send("POST",`/betaGroups/${grp.id}/relationships/betaTesters`,{data:[{type:"betaTesters",id:ex.data[0].id}]});console.log("add testers: existing tester added to the group");}
-    else{await send("POST","/betaTesters",{data:{type:"betaTesters",attributes:{email:mail,firstName:u.attributes.firstName,lastName:u.attributes.lastName},relationships:{betaGroups:{data:[{type:"betaGroups",id:grp.id}]}}}});console.log("add testers: tester created in the group");}}
+    const ex=await get(`/betaTesters?filter[email]=${encodeURIComponent(mail)}&limit=10`);console.log(`add testers: ${ex.data.length} existing tester record(s), invite types: ${ex.data.map(x=>x.attributes.inviteType+"/"+x.attributes.state).join(", ")}`);
+    let done=false;
+    for(const x of ex.data){try{await send("POST",`/betaGroups/${grp.id}/relationships/betaTesters`,{data:[{type:"betaTesters",id:x.id}]});console.log("add testers: existing tester added to the group");done=true;break;}catch(e){console.log("add testers: existing tester record refused ("+String(e.message).slice(-60)+"), trying a new one");}}
+    if(!done){await send("POST","/betaTesters",{data:{type:"betaTesters",attributes:{email:mail,firstName:u.attributes.firstName,lastName:u.attributes.lastName},relationships:{betaGroups:{data:[{type:"betaGroups",id:grp.id}]}}}});console.log("add testers: tester created in the group");}}
 }catch(e){console.log("add testers failed: "+String(e.message).replace(/[^\s"]+@[^\s"]+/g,"<address>").slice(0,300));}}
 try{const gs=await get(`/betaGroups?filter[app]=${APP}&limit=20`);
   for(const g of gs.data){let n="?";try{n=(await get(`/betaGroups/${g.id}/relationships/betaTesters?limit=50`)).data.length;}catch(e){}
