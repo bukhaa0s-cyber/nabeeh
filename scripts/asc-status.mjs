@@ -16,6 +16,19 @@ for(const b of bs.data)console.log(`build ${b.attributes.version}: ${b.attribute
 /* TestFlight: how each recent build stands for testers, and which tester groups there are */
 for(const b of bs.data){try{const d=await get(`/builds/${b.id}/buildBetaDetail`);const g=await get(`/builds/${b.id}/relationships/betaGroups`);
   console.log(`testflight build ${b.attributes.version}: internal ${d.data.attributes.internalBuildState}, external ${d.data.attributes.externalBuildState}, expired ${b.attributes.expired}, in ${g.data.length} group(s)`);}catch(e){console.log(`testflight build ${b.attributes.version}: ${e.message.slice(0,200)}`);}}
+/* ADD_TESTERS=1: put the account holder into the internal tester group, so builds reach their phone.
+   The log is public, so no name or address is ever printed. */
+if(process.env.ADD_TESTERS==="1"){try{
+  const send=async(m,u,b)=>{const r=await fetch(API+u,{method:m,headers:{Authorization:"Bearer "+JWT,"Content-Type":"application/json"},body:JSON.stringify(b)});const t=await r.text();if(!r.ok)throw new Error(m+" "+u.split("?")[0]+" "+r.status+" "+(t.match(/"detail"\s*:\s*"([^"@]*)/)||[])[1]);return t?JSON.parse(t):{};};
+  const gs=await get(`/betaGroups?filter[app]=${APP}&limit=20`);const grp=gs.data.find(g=>g.attributes.isInternalGroup);
+  if(!grp)throw new Error("no internal tester group");
+  const us=await get(`/users?limit=50`);const who=us.data.filter(u=>(u.attributes.roles||[]).includes("ACCOUNT_HOLDER"));
+  console.log(`add testers: ${us.data.length} team user(s), ${who.length} account holder(s)`);
+  for(const u of who){const mail=u.attributes.username||u.attributes.email;
+    const ex=await get(`/betaTesters?filter[email]=${encodeURIComponent(mail)}&limit=1`);
+    if(ex.data.length){await send("POST",`/betaGroups/${grp.id}/relationships/betaTesters`,{data:[{type:"betaTesters",id:ex.data[0].id}]});console.log("add testers: existing tester added to the group");}
+    else{await send("POST","/betaTesters",{data:{type:"betaTesters",attributes:{email:mail,firstName:u.attributes.firstName,lastName:u.attributes.lastName},relationships:{betaGroups:{data:[{type:"betaGroups",id:grp.id}]}}}});console.log("add testers: tester created in the group");}}
+}catch(e){console.log("add testers failed: "+String(e.message).replace(/[^\s"]+@[^\s"]+/g,"<address>").slice(0,300));}}
 try{const gs=await get(`/betaGroups?filter[app]=${APP}&limit=20`);
   for(const g of gs.data){let n="?";try{n=(await get(`/betaGroups/${g.id}/relationships/betaTesters?limit=50`)).data.length;}catch(e){}
     console.log(`testflight group "${g.attributes.name}": ${g.attributes.isInternalGroup?"internal":"external"}, all builds automatically: ${g.attributes.hasAccessToAllBuilds}, testers: ${n}`);}

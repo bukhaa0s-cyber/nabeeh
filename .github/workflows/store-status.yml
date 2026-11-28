@@ -1,6 +1,9 @@
-# Prints the App Store state of the versions, builds and purchases, and saves it on the "status" branch. Read-only on Apple's side.
+# Prints the App Store state of the versions, builds and purchases, and saves it on the "status" branch. Read-only on Apple's side, unless add_testers is set.
 name: App Store status
-on: { workflow_dispatch: {} }
+on:
+  workflow_dispatch:
+    inputs:
+      add_testers: { description: "1 = add the account holder to the internal TestFlight group", required: false, default: "0" }
 permissions: { contents: write }
 jobs:
   status:
@@ -15,6 +18,7 @@ jobs:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+          ADD_TESTERS: ${{ inputs.add_testers }}
         run: node scripts/asc-status.mjs | tee status.txt | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Save on the status branch
         run: |
