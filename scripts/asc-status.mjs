@@ -13,6 +13,13 @@ const rs=await get(`/reviewSubmissions?filter[app]=${APP}&filter[platform]=IOS&l
 for(const s of rs.data)console.log(`review submission: ${s.attributes.state} (${(s.attributes.submittedDate||"").slice(0,16)})`);
 const bs=await get(`/builds?filter[app]=${APP}&sort=-uploadedDate&limit=3`);
 for(const b of bs.data)console.log(`build ${b.attributes.version}: ${b.attributes.processingState} uploaded ${b.attributes.uploadedDate.slice(0,16)}`);
+/* TestFlight: how each recent build stands for testers, and which tester groups there are */
+for(const b of bs.data){try{const d=await get(`/builds/${b.id}/buildBetaDetail`);const g=await get(`/builds/${b.id}/relationships/betaGroups`);
+  console.log(`testflight build ${b.attributes.version}: internal ${d.data.attributes.internalBuildState}, external ${d.data.attributes.externalBuildState}, expired ${b.attributes.expired}, in ${g.data.length} group(s)`);}catch(e){console.log(`testflight build ${b.attributes.version}: ${e.message.slice(0,200)}`);}}
+try{const gs=await get(`/betaGroups?filter[app]=${APP}&limit=20`);
+  for(const g of gs.data){let n="?";try{n=(await get(`/betaGroups/${g.id}/relationships/betaTesters?limit=50`)).data.length;}catch(e){}
+    console.log(`testflight group "${g.attributes.name}": ${g.attributes.isInternalGroup?"internal":"external"}, all builds automatically: ${g.attributes.hasAccessToAllBuilds}, testers: ${n}`);}
+  if(!gs.data.length)console.log("testflight groups: none");}catch(e){console.log("testflight groups: "+e.message.slice(0,200));}
 const iap=await get(`/apps/${APP}/inAppPurchasesV2?limit=5`);
 for(const i of iap.data)console.log(`iap ${i.attributes.productId}: ${i.attributes.state}`);
 const infos=await get(`/apps/${APP}/appInfos`);
