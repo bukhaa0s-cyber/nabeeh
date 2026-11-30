@@ -7,6 +7,7 @@
    ACTION=promote   copy the release holding versionCode VERSION_CODE from track FROM (default alpha) to track TO
                     (default production) as is — same AAB, same notes. For TO=production it first checks the
                     production countries and stops unless they are exactly ONLY (default SA).
+   ACTION=images   replace the store listing's phone screenshots + feature graphic (ar, en-US) with store/play/
    ACTION=status    print the tracks and the one-time products
    ACTION=price     set PRODUCT's price to PRICE (in CURRENCY, default SAR); other countries are converted by Google
    Environment: PLAY_TOKEN, PACKAGE (default com.bukhari.nabeeh), and the ones above. DRY_RUN=1 reports only. */
@@ -238,8 +239,37 @@ async function website() {
   } finally { await drop(id); }
 }
 
+/* ACTION=images — phone screenshots (store/play/phone/<ar|en>-N.png) and the feature graphic (store/play/feature-<ar|en>.png)
+   for the "ar" and "en-US" listings. The old phone screenshots of each listing are removed first, then the new ones are
+   uploaded in order. Google reviews listing changes like any other update. */
+async function images() {
+  const { readdir } = await import("node:fs/promises");
+  const LANGS = { ar: "ar", "en-US": "en" }, DIR = path.join(ROOT, "store/play");
+  const id = await edit();
+  try {
+    for (const [loc, short] of Object.entries(LANGS)) {
+      const files = (await readdir(path.join(DIR, "phone"))).filter(f => f.startsWith(short + "-") && f.endsWith(".png")).sort();
+      const before = await api("GET", `${API}/${PKG}/edits/${id}/listings/${loc}/phoneScreenshots`).catch(() => ({}));
+      console.log(`${loc}: ${(before.images || []).length} phone screenshots now; uploading ${files.length}: ${files.join(", ")}`);
+      if (DRY) continue;
+      await api("DELETE", `${API}/${PKG}/edits/${id}/listings/${loc}/phoneScreenshots`);
+      for (const f of files) {
+        await api("POST", `${UP}/${PKG}/edits/${id}/listings/${loc}/phoneScreenshots?uploadType=media`, await readFile(path.join(DIR, "phone", f)), "image/png");
+        console.log(`  ${loc} phone ${f} ✓`);
+      }
+      await api("DELETE", `${API}/${PKG}/edits/${id}/listings/${loc}/featureGraphic`).catch(() => {});
+      await api("POST", `${UP}/${PKG}/edits/${id}/listings/${loc}/featureGraphic?uploadType=media`, await readFile(path.join(DIR, `feature-${short}.png`)), "image/png");
+      console.log(`  ${loc} feature graphic ✓`);
+    }
+    if (DRY) { console.log("DRY_RUN: nothing changed"); await drop(id); return; }
+    await api("POST", `${API}/${PKG}/edits/${id}:commit`, {});
+    console.log("committed: the listing images are updated (Google may review them before they show)");
+  } catch (e) { await drop(id); throw e; }
+}
+
 if (ACTION === "status") await status();
 else if (ACTION === "website") await website();
+else if (ACTION === "images") await images();
 else if (ACTION === "reprice") await reprice();
 else if (ACTION === "create-products") await createProducts();
 else if (ACTION === "create-product") await createProduct();
