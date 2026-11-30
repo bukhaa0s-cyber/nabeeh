@@ -32,7 +32,7 @@ for(const lang of langs){
   await p.goto(U+"#/badges");await shot(6);
   await p.goto(U+"#/result/"+id);await p.waitForTimeout(300);await p.evaluate(()=>{window.__noGate=1;});
   await p.click("[data-act=share][data-k=mock]");await p.waitForTimeout(300);
-  {const q=await p.evaluate(()=>document.querySelector("#modal p").textContent);const ar="٠١٢٣٤٥٦٧٨٩";const nums=[...q].map(ch=>ar.includes(ch)?ar.indexOf(ch):/\d/.test(ch)?+ch:null).filter(x=>x!==null);await p.fill("#pgIn",String(nums[0]*nums[1]));await p.click("[data-act=pgOk]");await p.waitForTimeout(1500);}
+  if(await p.$("#pgIn")){const q=await p.evaluate(()=>document.querySelector("#modal p").textContent);const ar="٠١٢٣٤٥٦٧٨٩";const nums=[...q].map(ch=>ar.includes(ch)?ar.indexOf(ch):/\d/.test(ch)?+ch:null).filter(x=>x!==null);await p.fill("#pgIn",String(nums[0]*nums[1]));await p.click("[data-act=pgOk]");await p.waitForTimeout(1500);}
   await p.click("[data-act=shareName]");await p.waitForTimeout(1500);await shot(7);
   await c.close();console.log("done",lang);
 }

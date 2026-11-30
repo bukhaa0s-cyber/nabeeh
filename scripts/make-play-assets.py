@@ -47,9 +47,9 @@ def phone_shots():
 
 TEXT = {
     "ar": dict(dir="rtl", name="نبيه", tag="عشر دقائق يوميًا تجهّز طفلك<br>لاختبارات الموهوبين",
-               chips=["مجاني بالكامل", "عربي وإنجليزي", "بلا حساب"]),
+               chips=["تمرين يومي مجاني", "عربي وإنجليزي", "بلا حساب"]),
     "en": dict(dir="ltr", name="Nabeeh Prep", tag="Ten minutes a day to get your child<br>ready for gifted tests",
-               chips=["Completely free", "Arabic & English", "No account"]),
+               chips=["Free daily practice", "Arabic & English", "No account"]),
 }
 
 
@@ -63,7 +63,7 @@ def feature_html(lang):
 *{{margin:0;box-sizing:border-box}}
 html,body{{width:1024px;height:500px;overflow:hidden}}
 body{{font-family:R,sans-serif;color:#fff;
- background:radial-gradient(120% 140% at 85% 0%,#4a4396 0%,#2f2a6b 45%,#1d1b49 100%);
+ background:radial-gradient(120% 140% at 85% 0%,#8468FA 0%,#5A3FD6 45%,#34219A 100%);
  display:flex;align-items:center;gap:56px;padding:0 84px;position:relative}}
 .glow{{position:absolute;width:520px;height:520px;border-radius:50%;inset-inline-end:-120px;bottom:-260px;
  background:radial-gradient(circle,rgba(250,204,21,.28),rgba(250,204,21,0) 65%)}}
@@ -74,7 +74,7 @@ p{{font-size:{33 if lang=='ar' else 30}px;font-weight:400;line-height:1.45;margi
 .c{{display:flex;gap:10px;flex-wrap:nowrap;white-space:nowrap}}
 .c span{{font-size:{21 if lang=='ar' else 19}px;font-weight:600;padding:8px 18px;border-radius:999px;background:rgba(255,255,255,.12);
  border:1.5px solid rgba(255,255,255,.22)}}
-.c span:first-child{{background:#FACC15;color:#1D1B46;border-color:#FACC15}}
+.c span:first-child{{background:#FACC15;color:#2A1D78;border-color:#FACC15}}
 </style></head><body><div class="glow"></div><img src="data:image/png;base64,{ic}">
 <div class="t"><h1>{t['name']}</h1><p>{t['tag']}</p><div class="c">{chips}</div></div></body></html>"""
 

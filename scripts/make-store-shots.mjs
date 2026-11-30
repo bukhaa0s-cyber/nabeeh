@@ -22,20 +22,20 @@ const W = 1206, H = 2622;
    files n-<lang>-1 … n-<lang>-6, so a caption always sits on the screen it describes. */
 const COPY = {
   ar: [
-    ["مجاني بالكامل،<br>بلا اشتراك ولا حساب", "خطة كل يوم تبدأ من أضعف قسم عند طفلك، حتى موعد الاختبار"],
+    ["١٠ دقائق يوميًا<br>تجهّز طفلك للاختبار", "تمرين يومي مجاني، بلا حساب، يبدأ من أضعف قسم عند طفلك"],
     ["درس لكل نوع سؤال:<br>الفكرة والخطوات والفخ", "دقيقة واحدة تعلّم الطفل <em>كيف</em> يحل، لا الجواب فقط"],
     ["تحدي السرعة<br>بتوقيت الاختبار الحقيقي", "يتعلّم متى يتجاوز السؤال الصعب بدل أن يعلق فيه"],
-    ["اختبار تجريبي<br>ونتيجة تقول أين الوقت ضاع", "جاهزية بالأرقام، وأبطأ الأسئلة، وما تُرك فارغًا"],
-    ["تقرير لولي الأمر<br>بلغة مفهومة", "ملخص ذكي: الأقوى، والأولوية، والتقدم أسبوعًا بأسبوع"],
+    ["اختبار تجريبي يُظهر<br>أين ضاع الوقت", "جاهزية بالأرقام، وأبطأ الأسئلة، وما تُرك فارغًا"],
+    ["تقرير كامل لولي الأمر<br>مع نبيه بلس", "الجاهزية، والمهارات، والتقدم أسبوعًا بأسبوع"],
     ["إنجازات تُكسب<br>بالمثابرة", "سلاسل الأيام، والدقة، والجولات الكاملة"],
     ["شارك تقدّم طفلك<br>بصورة واحدة", "اسم الطفل مخفي حتى تختار إظهاره"],
   ],
   en: [
-    ["Completely free.<br>No account needed", "A daily plan that starts at the weakest section, right up to test day"],
+    ["Ten minutes a day to<br>get ready for the test", "Free daily practice, no account, starting at your child's weakest section"],
     ["A lesson for every<br>question type", "One minute that teaches <em>how</em> to solve, not just the answer"],
     ["A speed challenge<br>with the real test's timing", "Learn when to move past a hard question instead of getting stuck"],
     ["A mock test that shows<br>where the time went", "Readiness in numbers, the slowest questions, and what was left blank"],
-    ["A parent report<br>in plain words", "A smart summary: strongest section, the priority, week by week"],
+    ["The full parent report<br>with Nabeeh Plus", "Readiness, skills and progress, week by week"],
     ["Badges earned<br>by showing up", "Streaks, accuracy and perfect rounds"],
     ["Share your child's<br>progress in one picture", "The name stays hidden until you choose to show it"],
   ],
@@ -52,8 +52,8 @@ function page({ lang, headline, sub, shot, font }) {
   body{
     font-family:"Readex Pro",sans-serif;
     background:
-      radial-gradient(1100px 700px at 50% -140px, rgba(255,200,61,.22), transparent 62%),
-      linear-gradient(170deg,#2E2A6E 0%,#26235E 46%,#1C1A46 100%);
+      radial-gradient(1100px 700px at 50% -140px, rgba(255,214,107,.20), transparent 62%),
+      linear-gradient(170deg,#6A4CF5 0%,#4F34C9 48%,#34219A 100%);
     display:flex;flex-direction:column;align-items:center;
   }
   .cap{width:1010px;text-align:center;padding-top:132px}
@@ -61,11 +61,11 @@ function page({ lang, headline, sub, shot, font }) {
     font-size:${lang === "ar" ? 82 : 78}px;font-weight:700;line-height:1.3;color:#fff;
     letter-spacing:${lang === "ar" ? "0" : "-.02em"};
   }
-  h1 em{font-style:normal;color:#FFC83D}
-  p{margin-top:28px;font-size:38px;font-weight:300;line-height:1.55;color:#C7C4EE}
+  h1 em{font-style:normal;color:#FFD66B}
+  p{margin-top:28px;font-size:38px;font-weight:300;line-height:1.55;color:#E6E0FF}
   .phone{
     margin-top:${lang === "ar" ? 74 : 78}px;
-    width:948px;border-radius:72px;padding:13px;background:#0C0B24;
+    width:948px;border-radius:72px;padding:13px;background:#1A1140;
     box-shadow:0 2px 0 rgba(255,255,255,.10) inset, 0 60px 90px -40px rgba(0,0,0,.75);
   }
   .phone img{display:block;width:100%;border-radius:60px}
