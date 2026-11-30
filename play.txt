@@ -1,0 +1,4 @@
+uploading app-release.aab (8.1 MB)…
+bundle accepted: versionCode 22
+release 1.7.2 set on track alpha (completed), notes: none
+committed: the release is on Google Play
