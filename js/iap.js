@@ -14,29 +14,38 @@ const target=()=>window.NBPlat&&NBPlat.android()?"GOOGLE_PLAY":"APPLE_APPSTORE";
 let store=null,ready=false,busy=false;const prices={};
 const listeners=new Set();const emit=()=>listeners.forEach(f=>{try{f();}catch(e){}});
 const owns=id=>{const p=store&&store.get(id);return !!(p&&p.owned);};
-/* every transaction the store knows about on this device, including old and expired ones from the receipt */
+/* every transaction the store knows about on this device, including old and expired ones from the receipt.
+   A purchase the store refunded or cancelled is not a purchase: it never counts. */
 function txs(){try{return (store.localReceipts||[]).flatMap(r=>r.transactions||[]);}catch(e){return [];}}
-const txOf=id=>txs().filter(t=>(t.products||[]).some(p=>p.id===id));
+const revoked=t=>!!(t&&(t.cancellationDate||t.cancelationReason||t.revocationDate||t.isCancelled||t.isRefunded||t.isRevoked||
+  /^(cancel+ed|refunded|revoked)$/i.test(String(t.state||""))));
+const txOf=id=>txs().filter(t=>!revoked(t)&&(t.products||[]).some(p=>p.id===id));
 const time=t=>{const d=t&&t.purchaseDate;return d?+new Date(d):NaN;};
 
-function sync(){
+/* auth = true right after a Restore that the store answered without an error: then the store's list is the truth.
+   Otherwise it is only trusted once the store has handed over its receipt; until then (offline, first second after
+   launch) what is saved on the phone is kept, so nobody who paid loses Plus for a moment. */
+function sync(auth){
   if(!store||!ready)return;
   const S=NBStore.S,cur=S.pro&&S.pro.code==="IAP"?S.pro:null;
+  const known=auth===true||(store.localReceipts||[]).length>0;
+  const hold=!known&&!!cur;
   /* whoever bought Remove Ads in an earlier version already has it saved on the phone, without the v:16 mark */
   const savedBefore=!!(cur&&cur.kind!=="plus"&&!cur.v);
-  const noAds=owns(NOADS)||txOf(NOADS).length>0;
-  const noAdsEarly=noAds&&(savedBefore||txOf(NOADS).some(t=>time(t)<LAUNCH));
+  const ownNoAds=owns(NOADS)||txOf(NOADS).length>0;
   const monthly=owns(MONTHLY)||txOf(MONTHLY).length>0;
-  const legacy=!!(cur&&cur.legacy)||noAdsEarly||monthly;
+  const noAdsEarly=ownNoAds&&(savedBefore||txOf(NOADS).some(t=>time(t)<LAUNCH));
+  /* the free Plus only lasts while a real purchase stands behind it (a refund takes it back) */
+  const legacy=(hold&&(!!(cur&&cur.legacy)||savedBefore))||(!!(cur&&cur.legacy)&&(ownNoAds||monthly))||noAdsEarly||monthly;
   const plus=owns(PLUS)||legacy;
   if(plus){
-    if(!cur||cur.kind!=="plus"||(legacy&&!cur.legacy)){
+    if(!cur||cur.kind!=="plus"||!!cur.legacy!==legacy){
       NBStore.setPro({code:"IAP",kind:"plus",v:16,since:cur&&cur.since||Date.now(),platform:NBPlat.plat(),legacy:legacy||undefined});
-      if(legacy&&!S.ui.plusThanks){S.ui.plusThanks="due";NBStore.save();}
+      if(legacy&&!(cur&&cur.legacy)&&!S.ui.plusThanks){S.ui.plusThanks="due";NBStore.save();}
     }
-  }else if(noAds){
+  }else if(ownNoAds){
     if(!cur||cur.kind!=="noads")NBStore.setPro({code:"IAP",kind:"noads",v:16,since:cur&&cur.since||Date.now(),platform:NBPlat.plat()});
-  }else if(cur&&!cur.legacy)NBStore.setPro(null);
+  }else if(cur)NBStore.setPro(null);
   emit();
 }
 function readPrice(p){const o=p.getOffer();return o&&o.pricingPhases&&o.pricingPhases[0]?o.pricingPhases[0].price:"";}
@@ -63,7 +72,7 @@ async function buy(id){
   busy=true;emit();const err=await o.order();if(err){busy=false;emit();}
   return true;
 }
-async function restore(){if(!store)return;busy=true;emit();try{await store.restorePurchases();}finally{busy=false;sync();emit();}}
+async function restore(){if(!store)return;busy=true;emit();let ok=false;try{ok=!(await store.restorePurchases());}catch(e){}finally{busy=false;sync(ok);emit();}}
 
 window.NBIAP={init,buy,restore,sync,get price(){return prices[PLUS]||"";},priceOf:id=>prices[id]||"",get ready(){return ready;},get busy(){return busy;},
   on:f=>{listeners.add(f);return ()=>listeners.delete(f);},PLUS,NOADS,owns:id=>owns(id)};
