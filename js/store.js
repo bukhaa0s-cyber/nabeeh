@@ -198,7 +198,7 @@ function streak(kidId){const k=kid(kidId);if(!k)return 0;let n=0;const d=new Dat
 
 /* merge data from the cloud (keeps the newest copy of each child, joins answer logs) */
 function mergeRemote(root,kids){
-  if(root){if(root.pro)S.pro=root.pro;if(root.ui&&!S.ui.lang)S.ui.lang=root.ui.lang;
+  if(root){if(root.pro&&root.pro.code!=="IAP")S.pro=root.pro;if(root.ui&&!S.ui.lang)S.ui.lang=root.ui.lang;
     if(Array.isArray(root.kids))for(const rk of root.kids){const lk=S.kids.find(x=>x.id===rk.id);if(!lk)S.kids.push(rk);else if((root.updated||0)>(S.updated||0))Object.assign(lk,rk);}
     if(root.deleted)for(const id of root.deleted){S.kids=S.kids.filter(k=>k.id!==id);delete S.data[id];}}
   for(const [id,rd] of Object.entries(kids||{})){

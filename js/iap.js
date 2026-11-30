@@ -16,23 +16,34 @@ const target=()=>window.NBPlat&&NBPlat.android()?"GOOGLE_PLAY":"APPLE_APPSTORE";
 let store=null,ready=false,busy=false;const prices={};
 const listeners=new Set();const emit=()=>listeners.forEach(f=>{try{f();}catch(e){}});
 const owns=id=>{const p=store&&store.get(id);return !!(p&&p.owned);};
-/* every transaction the store knows about on this device, including old and expired ones from the receipt */
+/* every transaction the store knows about on this device. A refunded or cancelled one is not a purchase. */
 function txs(){try{return (store.localReceipts||[]).flatMap(r=>r.transactions||[]);}catch(e){return [];}}
-const txOf=id=>txs().filter(t=>(t.products||[]).some(p=>p.id===id));
+const revoked=t=>!!(t&&(t.cancellationDate||t.revocationDate||t.cancelationReason||t.isCancelled||t.isRefunded||t.isRevoked||
+  /^(cancel+ed|refunded|revoked)$/i.test(String(t.state||""))));
+const txOf=id=>txs().filter(t=>!revoked(t)&&(t.products||[]).some(p=>p.id===id));
+const paid=id=>owns(id)||txOf(id).length>0;
+let playOk=false;   /* Google Play answered at start-up: it lists every purchase still owned, and drops refunded ones */
 
-function sync(){
+/* Adding Plus happens whenever the store reports a purchase. Taking it away only happens when the store has really
+   answered: on Android at every start once Google Play replied, on the iPhone right after a Restore that finished
+   without an error (the iPhone store says nothing about old purchases on a normal start). Offline or a store error
+   never takes anything away. */
+function sync(storeAnswered){
   if(!store||!ready)return;
   const S=NBStore.S,cur=S.pro&&S.pro.code==="IAP"?S.pro:null;
-  const old=owns(NOADS)||txOf(NOADS).length>0;   /* bought Remove Ads before Plus was the only product */
-  const wasNoAds=!!(cur&&cur.kind!=="plus");                                            /* saved by a version that sold Remove Ads */
-  const legacy=!!(cur&&cur.legacy)||old||wasNoAds;
-  if(owns(PLUS)||legacy){
-    if(!cur||cur.kind!=="plus"||(legacy&&!cur.legacy)){
-      NBStore.setPro({code:"IAP",kind:"plus",v:17,since:cur&&cur.since||Date.now(),platform:NBPlat.plat(),legacy:legacy||undefined});
-      if(legacy&&!S.ui.plusThanks){S.ui.plusThanks="due";NBStore.save();}
+  const old=paid(NOADS);                          /* bought Remove Ads before Plus was the only product */
+  const has=paid(PLUS)||old;
+  const trust=storeAnswered===true||(playOk&&target()==="GOOGLE_PLAY");
+  if(has){
+    if(!cur||cur.kind!=="plus"||(old&&!cur.legacy)){
+      NBStore.setPro({code:"IAP",kind:"plus",v:17,since:cur&&cur.since||Date.now(),platform:NBPlat.plat(),legacy:old||undefined});
+      if(old&&!S.ui.plusThanks){S.ui.plusThanks="due";NBStore.save();}
     }
+  }else if(cur){
+    if(trust)NBStore.setPro(null);                /* refunded: the store no longer has it */
+    else if(cur.kind!=="plus"){NBStore.setPro(Object.assign({},cur,{kind:"plus",v:17,legacy:true}));
+      if(!S.ui.plusThanks){S.ui.plusThanks="due";NBStore.save();}}   /* saved by a version that sold Remove Ads */
   }
-  /* nothing is ever taken away here: a store that is offline, slow or silent must not cost a family what it paid for */
   emit();
 }
 function readPrice(p){const o=p.getOffer();return o&&o.pricingPhases&&o.pricingPhases[0]?o.pricingPhases[0].price:"";}
@@ -48,7 +59,7 @@ function init(){
       .productUpdated(p=>{if(p.id===PLUS||p.id===NOADS){prices[p.id]=readPrice(p);
         if(p.id===PLUS&&prices[p.id]&&!NBStore.S.ui.plusSeen){NBStore.S.ui.plusSeen=1;NBStore.save();}emit();}sync();});
     S.error(e=>{busy=false;console.warn("IAP",e&&e.message);emit();});
-    S.initialize([plat]).then(()=>{ready=true;sync();});
+    S.initialize([plat]).then(errs=>{playOk=!(errs&&errs.length);ready=true;sync();}).catch(()=>{ready=true;sync();});
   };
   if(window.CdvPurchase)go();else document.addEventListener("deviceready",go,{once:true});
 }
@@ -59,11 +70,12 @@ async function buy(id){
   return true;
 }
 /* the restored purchases reach the store object a moment after the store says it is done, so wait for them
-   before telling the parent whether anything was found */
-async function restore(){if(!store)return;busy=true;emit();
-  try{await store.restorePurchases();for(let i=0;i<8&&!NBStore.hasPlus();i++){await new Promise(r=>setTimeout(r,250));sync();}}
+   before deciding; only a Restore the store finished without an error may take Plus away */
+async function restore(){if(!store)return;busy=true;emit();let ok=false;
+  try{const err=await store.restorePurchases();ok=!err;
+    for(let i=0;i<16&&!(paid(PLUS)||paid(NOADS));i++){await new Promise(r=>setTimeout(r,250));sync();}}
   catch(e){console.warn("IAP restore",e&&e.message);}
-  finally{busy=false;sync();emit();}}
+  finally{busy=false;sync(ok);emit();}}
 
 window.NBIAP={init,buy,restore,sync,get price(){return prices[PLUS]||"";},priceOf:id=>prices[id]||"",get ready(){return ready;},get busy(){return busy;},
   on:f=>{listeners.add(f);return ()=>listeners.delete(f);},PLUS,NOADS,owns:id=>owns(id)};
