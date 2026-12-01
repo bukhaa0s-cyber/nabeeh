@@ -1,5 +1,5 @@
 /* Nabeeh — offline support. Bump VERSION whenever files change so phones pick up the update. */
-const VERSION="nabeeh-v37";
+const VERSION="nabeeh-v38";
 const FILES=["app.html",
  "css/app.css?v=31",
  "js/config.js?v=31",
