@@ -27,8 +27,46 @@ var play = "https://play.google.com/store/apps/details?id=" + PKG + "&referrer="
 var ua = navigator.userAgent || "";
 var isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 var isAndroid = /Android/i.test(ua);
-if (isIOS) location.replace(ios);
-else if (isAndroid) location.replace(play);
+
+/* ===== قياس الزيارات: Google Analytics (للموقع فقط، مو داخل التطبيق) =====
+   المصدر والحملة يوصلون لقوقل بنفس أسماء رابط Google Play (utm_source / utm_campaign).
+   ما يشتغل على الجهاز المحلي عشان ما تتلوث الأرقام بتجاربنا. */
+var GA_ID = "G-XXP209E30S";
+var track = !/^(localhost|127\.0\.0\.1)?$/.test(location.hostname);
+window.dataLayer = window.dataLayer || [];
+function gtag(){ dataLayer.push(arguments); }
+if (track) {
+  try {
+    if (p.get("src") && !p.get("utm_source")) {
+      var u = new URL(location.href);
+      u.searchParams.set("utm_source", src);
+      u.searchParams.set("utm_medium", "ad");
+      u.searchParams.set("utm_campaign", camp);
+      history.replaceState(null, "", u.href);
+    }
+  } catch (e) {}
+  var g = document.createElement("script");
+  g.async = true;
+  g.src = "https://www.googletagmanager.com/gtm.js?id=" + GA_ID;
+  document.head.appendChild(g);
+  gtag("js", new Date());
+}
+
+/* على الجوال نحوّل مباشرة للمتجر بعد ما يُسجَّل الحدث (حدّ أقصى أقل من ثانية) */
+var target = isIOS ? ios : (isAndroid ? play : "");
+if (target) {
+  var left = false;
+  var go = function () { if (!left) { left = true; location.replace(target); } };
+  if (track) {
+    gtag("event", "store_redirect", {
+      store: isIOS ? "app_store" : "google_play",
+      transport_type: "beacon",
+      event_callback: go,
+      event_timeout: 700
+    });
+    setTimeout(go, 900);
+  } else go();
+}
 </script>
 <style>
   :root{--ink:#1b1740;--violet:#6A4CF5;--muted:#6f6a8a;--paper:#f6f4fc}
@@ -45,6 +83,7 @@ else if (isAndroid) location.replace(play);
   a.ios{background:var(--violet);color:#fff}
   a.and{background:#fff;color:var(--ink);border:1px solid #e3def7}
   .note{color:var(--muted);font-size:13px;margin-top:40px}
+  .note a{color:inherit}
 </style>
 </head>
 <body>
@@ -57,7 +96,7 @@ else if (isAndroid) location.replace(play);
     <a class="btn ios" id="ios" href="#">حمّله من App Store</a>
     <a class="btn and" id="and" href="#">حمّله من Google Play</a>
   </div>
-  <p class="note">تطبيق مستقل، غير تابع لموهبة · متوفر في السعودية</p>
+  <p class="note">تطبيق مستقل، غير تابع لموهبة · متوفر في السعودية · <a href="privacy.html">الخصوصية</a></p>
 </main>
 <script>document.getElementById("ios").href=ios;document.getElementById("and").href=play;</script>
 </body>
